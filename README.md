@@ -162,6 +162,36 @@ Done command with /cdrom
 Note! If you do the operations with files (i.e. `pl "execx(f'mv {line} prefix-{line}')"`) you could catch `TypeError: an integer is required` error that relates to wrong access rights to files. Fix it with `chmod` and `chown` before pipelining.
 
 
+## Options
+
+`pl` and `ppl` accept options before the expression or preset name. Options and statistics/errors go to stderr, so the output pipe is never polluted. With no options the historical behaviour is kept: processing stops at the first exception, empty lines are passed through, and no statistics are shown.
+
+| Option | Meaning | Env var |
+|---|---|---|
+| `--skip-exceptions` | Skip a line whose expression raises an exception and continue with the next line instead of stopping. | `$XONTRIB_PIPELINER_SKIP_EXCEPTIONS` |
+| `--skip-empty-input-lines` (alias `--skip-empty-input`) | Skip empty (blank/whitespace-only) input lines without passing them to the expression. Line numbers still refer to the original input position. | `$XONTRIB_PIPELINER_SKIP_EMPTY_INPUT_LINES` |
+| `--skip-empty-output-lines` (alias `--skip-empty-output`) | Skip lines whose result is empty (blank/whitespace-only), in addition to the always-skipped `None` results. | `$XONTRIB_PIPELINER_SKIP_EMPTY_OUTPUT_LINES` |
+| `--show-errors` / `--no-show-errors` | Show a concise error per failing line (line number, line, exception type and message; never a traceback), or hide errors. Shown by default. Alias: `--show-errors-without-exceptions`. | `$XONTRIB_PIPELINER_SHOW_ERRORS` |
+| `--statistics` (aliases `--stats`, `--show-statistics`) | Print input/output/changed/skipped line counts to stderr at the end. A changed line is an output line whose text differs from the input line; skipped = input - output. | `$XONTRIB_PIPELINER_STATISTICS` |
+| `--help` | Show usage, options and presets. | |
+
+Boolean options also accept a `--no-` prefix (for example `--no-skip-exceptions`) and an `=true`/`=false` value. Command-line options override the environment variables. Use `--` to stop option parsing.
+
+```bash
+# Skip the bad line, show the error without a traceback, and show counts:
+printf "1\nx\n\n2\n" | pl --skip-exceptions --skip-empty-input-lines --statistics "int(line)"
+# 1
+# 2
+# Error line 2: 'x': ValueError: invalid literal for int() with base 10: 'x'  (stderr)
+# Statistics:
+# input lines: 4
+# output lines: 2
+# changed lines: 0
+# skipped lines: 2
+```
+
+The same options work with `ppl`; note that `ppl` output lines are unordered.
+
 ## Wrap pipeliner to get your own magic
 ```python
 aliases['my_lovely_pl'] = lambda a,i,o: aliases['pl'](["'My lovely ' + "+a[0]], i, o)
